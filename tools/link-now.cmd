@@ -17,13 +17,13 @@ set "DEFS=/DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_WIN32_WINNT=0
 set "OPTS=/nologo /c /W4 /permissive- /guard:cf /EHsc /std:c++20 /O2 /MT /Fo"
 
 for %%T in (ldb-bypass ldb-bypass-user) do (
-  for %%S in (main util hook ui shots switcher) do (
+  for %%S in (main util hook ui shots switcher license) do (
     echo compiling %%S for %%T
     cl %DEFS% %OPTS%CMakeFiles\%%T.dir\src\%%S.cpp.obj ..\src\%%S.cpp || exit /b 1
   )
 )
 
-set "LIBS=user32.lib gdi32.lib shell32.lib ole32.lib shlwapi.lib psapi.lib dwmapi.lib version.lib windowscodecs.lib kernel32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib"
+set "LIBS=user32.lib gdi32.lib shell32.lib ole32.lib shlwapi.lib psapi.lib dwmapi.lib version.lib windowscodecs.lib bcrypt.lib uxtheme.lib advapi32.lib kernel32.lib oleaut32.lib uuid.lib comdlg32.lib"
 for %%T in (ldb-bypass ldb-bypass-user) do (
   rc /nologo /fo CMakeFiles\%%T.dir\app.rc.res ..\app.rc || exit /b 1
   link /nologo /OUT:%%T.exe /INCREMENTAL:NO /SUBSYSTEM:WINDOWS /GUARD:CF /DYNAMICBASE /HIGHENTROPYVA /MANIFEST:NO ^

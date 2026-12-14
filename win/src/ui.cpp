@@ -1,9 +1,12 @@
 #include "ui.h"
 #include "appstate.h"
+#include "license.h"
 #include "log.h"
 #include "util.h"
 #include <dwmapi.h>
 #include <windowsx.h>
+#include <shellapi.h>
+#include <uxtheme.h>
 #include <string>
 #include <vector>
 
@@ -33,7 +36,21 @@ enum : int {
     ID_TIGHT = 136,
     ID_INJECT = 137,
     ID_NOTE = 140,
+    ID_KEY = 150,
+    ID_PASTE,
+    ID_REMEMBER,
+    ID_LOGIN,
+    ID_DISCORD,
 };
+
+constexpr int kPageLicence = 0, kPageSettings = 1;
+int g_page = kPageLicence;
+
+std::vector<HWND> g_settingsCtl, g_licenceCtl;
+
+constexpr COLORREF kNight = RGB(0x05, 0x0A, 0x1C), kNight2 = RGB(0x0A, 0x1E, 0x4A),
+                   kGlow = RGB(0x2F, 0x8F, 0xE0), kGlowDim = RGB(0x13, 0x3A, 0x66),
+                   kIce = RGB(0xC8, 0xE4, 0xFF), kDiscord = RGB(0x58, 0x65, 0xF2);
 
 constexpr COLORREF kBg = RGB(0xF4, 0xF5, 0xF7), kCard = RGB(0xFF, 0xFF, 0xFF), kText = RGB(0x11, 0x18, 0x27),
                    kMuted = RGB(0x6B, 0x72, 0x80), kFaint = RGB(0x9A, 0xA1, 0xAF), kAccent = RGB(0x2A, 0x5A, 0xD9),
@@ -104,6 +121,86 @@ RECT Card(HDC dc, RECT outer, const wchar_t* caption, const wchar_t* hint) {
     }
     ::SelectObject(dc, f);
     return RECT{outer.left + pad, outer.top + S(hint ? 34 : 26), outer.right - pad, outer.bottom - S(12)};
+}
+
+void PaintLicence(HDC dc, const RECT& c) {
+    // night gradient
+    for (int y = 0; y < c.bottom; ++y) {
+        const int t = y * 255 / (c.bottom ? c.bottom : 1);
+        const COLORREF col = RGB(GetRValue(kNight) + (GetRValue(kNight2) - GetRValue(kNight)) * t / 255,
+                                 GetGValue(kNight) + (GetGValue(kNight2) - GetGValue(kNight)) * t / 255,
+                                 GetBValue(kNight) + (GetBValue(kNight2) - GetBValue(kNight)) * t / 255);
+        Fill(dc, RECT{0, y, c.right, y + 1}, col);
+    }
+    const int cx = S(390), cy = S(196);
+    for (int i = 0; i < 26; ++i) {
+        const int rad = S(150) - i * S(2);
+        HPEN p = ::CreatePen(PS_SOLID, 1, kGlowDim);
+        auto op = ::SelectObject(dc, p);
+        auto ob = ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+        ::Ellipse(dc, cx - rad, cy - rad, cx + rad, cy + rad);
+        ::SelectObject(dc, op);
+        ::SelectObject(dc, ob);
+        ::DeleteObject(p);
+    }
+    for (int rad : {S(120), S(93)}) {
+        HPEN p = ::CreatePen(PS_SOLID, 2, kGlow);
+        auto op = ::SelectObject(dc, p);
+        auto ob = ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+        ::Ellipse(dc, cx - rad, cy - rad, cx + rad, cy + rad);
+        ::SelectObject(dc, op);
+        ::SelectObject(dc, ob);
+        ::DeleteObject(p);
+    }
+    RECT body{cx - S(19), cy - S(4), cx + S(19), cy + S(44)};
+    RoundRect(dc, body, S(6), RGB(0x18, 0x53, 0x8A), kGlow, 2);
+    HPEN pen = ::CreatePen(PS_SOLID, 3, kGlow);
+    auto op = ::SelectObject(dc, pen);
+    auto ob = ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+    ::Arc(dc, cx - S(16), cy - S(30), cx + S(16), cy + S(6), cx - S(16), cy - S(12), cx + S(16), cy - S(12));
+    ::SelectObject(dc, op);
+    ::SelectObject(dc, ob);
+    ::DeleteObject(pen);
+    HBRUSH hole = ::CreateSolidBrush(RGB(0x05, 0x12, 0x26));
+    auto oh = ::SelectObject(dc, hole);
+    ::Ellipse(dc, cx - S(5), cy + S(14), cx + S(5), cy + S(24));
+    ::SelectObject(dc, oh);
+    ::DeleteObject(hole);
+
+    Fill(dc, RECT{S(20), S(14), S(58), S(52)}, kNight);
+    HBRUSH chip = ::CreateSolidBrush(RGB(0x0D, 0x27, 0x4A));
+    auto oc = ::SelectObject(dc, chip);
+    ::Ellipse(dc, S(20), S(14), S(58), S(52));
+    ::SelectObject(dc, oc);
+    ::DeleteObject(chip);
+    HPEN silver = ::CreatePen(PS_SOLID, 2, kIce);
+    op = ::SelectObject(dc, silver);
+    ob = ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+    ::Rectangle(dc, S(33), S(34), S(45), S(44));
+    ::Arc(dc, S(34), S(26), S(44), S(38), S(34), S(30), S(44), S(30));
+    ::SelectObject(dc, op);
+    ::SelectObject(dc, ob);
+    ::DeleteObject(silver);
+
+    ::SetBkMode(dc, TRANSPARENT);
+    auto f = ::SelectObject(dc, g_title);
+    ::SetTextColor(dc, RGB(255, 255, 255));
+    RECT t{S(70), S(14), c.right - S(190), S(50)};
+    ::DrawTextW(dc, L"gogobypass+", -1, &t, DT_LEFT | DT_SINGLELINE);
+    ::SelectObject(dc, g_small);
+    ::SetTextColor(dc, kIce);
+    RECT v{c.right - S(180), S(12), c.right - S(16), S(30)};
+    ::DrawTextW(dc, L"Version 0.1.0", -1, &v, DT_RIGHT | DT_SINGLELINE);
+    ::SetTextColor(dc, RGB(0x8F, 0xC6, 0xF5));
+    RECT st{c.right - S(320), S(30), c.right - S(16), S(48)};
+    ::DrawTextW(dc, g_note.empty() ? L"enter your licence key" : g_note.c_str(), -1, &st,
+                DT_RIGHT | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+    ::SetTextColor(dc, RGB(0x6F, 0x8F, 0xB8));
+    RECT m{S(22), S(292), S(420), S(310)};
+    ::DrawTextW(dc, (L"machine " + lic::MachineIdShort()).c_str(), -1, &m, DT_LEFT | DT_SINGLELINE);
+    ::SelectObject(dc, f);
+    Fill(dc, RECT{S(20), S(308), c.right - S(20), S(309)}, kGlowDim);
 }
 
 void Note(const std::wstring& text) {
@@ -208,6 +305,51 @@ void PaintEmpty(HDC dc, HWND list) {
 
 }  // namespace
 
+namespace {
+
+std::wstring TrimKey(const wchar_t* in) {
+    std::wstring out;
+    for (const wchar_t* p = in; *p; ++p)
+        if (*p != L' ' && *p != L'\r' && *p != L'\n' && *p != L'\t') out.push_back(*p);
+    return out;
+}
+
+void SizeClient(int w, int h) {
+    RECT r{0, 0, S(w), S(h)};
+    ::AdjustWindowRectExForDpi(&r, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE, 0, g_dpi);
+    ::SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
+}
+
+void ShowPage(int page) {
+    g_page = page;
+    for (HWND c : g_settingsCtl) if (c) ::ShowWindow(c, page == kPageSettings ? SW_SHOW : SW_HIDE);
+    for (HWND c : g_licenceCtl) if (c) ::ShowWindow(c, page == kPageLicence ? SW_SHOW : SW_HIDE);
+    SizeClient(page == kPageLicence ? 780 : 620, page == kPageLicence ? 430 : 606);
+    if (page == kPageLicence) ::SetFocus(::GetDlgItem(g_win, ID_KEY));
+    ::InvalidateRect(g_win, nullptr, TRUE);
+}
+
+void TryLogin() {
+    wchar_t buf[512]{};
+    ::GetDlgItemTextW(g_win, ID_KEY, buf, 512);
+    const std::wstring key = TrimKey(buf);
+    std::wstring why;
+    if (lic::Validate(key, &why)) {
+        lic::Store(key, ::IsDlgButtonChecked(g_win, ID_REMEMBER) == BST_CHECKED);
+        logx::Line(L"licence: accepted");
+        g_note = L"licence accepted";
+        ShowPage(kPageSettings);
+        SyncFromState();
+        return;
+    }
+    logx::Fmt(L"licence: rejected (%s)", why.c_str());
+    g_note = L"rejected - " + why;
+    ::InvalidateRect(g_win, nullptr, FALSE);
+    ::SetFocus(::GetDlgItem(g_win, ID_KEY));
+}
+
+}  // namespace
+
 namespace ui {
 
 void Note(const std::wstring& text) {
@@ -281,6 +423,21 @@ void OnCommand(WPARAM wparam, LPARAM) {
             SyncFromState();
             break;
         case ID_CLOSE: Close(); break;
+        case ID_LOGIN: TryLogin(); break;
+        case ID_PASTE:
+            if (::OpenClipboard(g_win)) {
+                if (HANDLE h = ::GetClipboardData(CF_UNICODETEXT)) {
+                    if (auto* p = static_cast<wchar_t*>(::GlobalLock(h))) {
+                        ::SetDlgItemTextW(g_win, ID_KEY, TrimKey(p).c_str());
+                        ::GlobalUnlock(h);
+                    }
+                }
+                ::CloseClipboard();
+            }
+            break;
+        case ID_DISCORD:
+            ::ShellExecuteW(nullptr, L"open", L"https://discord.com/app", nullptr, nullptr, SW_SHOWNORMAL);
+            break;
     }
 }
 
@@ -294,21 +451,39 @@ namespace {
 RECT g_cardMode, g_cardList, g_cardTight;
 
 void DrawButton(const DRAWITEMSTRUCT* d) {
-    const bool primary = d->CtlID == ID_SAVE || d->CtlID == ID_STARTSTOP;
+    const bool primary = d->CtlID == ID_SAVE || d->CtlID == ID_STARTSTOP || d->CtlID == ID_LOGIN;
     const bool hot = reinterpret_cast<HWND>(d->hwndItem) == g_hover;
     const bool down = (d->itemState & ODS_SELECTED) != 0;
     const bool off = (d->itemState & ODS_DISABLED) != 0;
     RECT r = d->rcItem;
     COLORREF fill = primary ? (hot || down ? kAccentHot : kAccent)
                             : (hot || down ? RGB(0xDC, 0xE3, 0xEC) : RGB(0xF1, 0xF3, 0xF7));
+    COLORREF edge = primary ? kAccent : kBorder;
+    COLORREF textCol = primary ? RGB(255, 255, 255) : kText;
+    if (g_page == kPageLicence) {
+        if (d->CtlID == ID_DISCORD) {
+            fill = hot || down ? RGB(0x47, 0x53, 0xD8) : kDiscord;
+            edge = kDiscord;
+            textCol = RGB(255, 255, 255);
+        } else if (primary) {
+            fill = hot || down ? RGB(0x2A, 0x8A, 0xEF) : RGB(0x1B, 0x74, 0xD0);
+            edge = kGlow;
+            textCol = RGB(255, 255, 255);
+        } else {
+            fill = hot || down ? RGB(0x14, 0x3C, 0x6E) : RGB(0x0C, 0x24, 0x47);
+            edge = kGlowDim;
+            textCol = kIce;
+        }
+        if (d->CtlID == ID_PASTE) ::SelectObject(d->hDC, g_small);
+    }
     if (off) fill = RGB(0xF0, 0xF0, 0xF1);
-    RoundRect(d->hDC, r, S(6), fill, primary ? kAccent : kBorder, 1);
+    RoundRect(d->hDC, r, S(6), fill, edge, 1);
 
     wchar_t text[128]{};
     ::GetWindowTextW(d->hwndItem, text, 128);
     ::SetBkMode(d->hDC, TRANSPARENT);
-    ::SetTextColor(d->hDC, off ? kFaint : (primary ? RGB(255, 255, 255) : kText));
-    auto f = ::SelectObject(d->hDC, g_font);
+    ::SetTextColor(d->hDC, off ? kFaint : textCol);
+    auto f = ::SelectObject(d->hDC, d->CtlID == ID_PASTE ? g_small : g_font);
     ::DrawTextW(d->hDC, text, -1, &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     if (d->itemState & ODS_FOCUS) {
         RECT fr = r;
@@ -395,8 +570,32 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             Btn(L"Start", R(410, 566, 118, 30), ID_STARTSTOP, true);
             Btn(L"Close", R(536, 566, 52, 30), ID_CLOSE, false);
 
+            // settings page controls, collected so the licence page can hide them
+            EnumChildWindows(h, [](HWND c, LPARAM p) -> BOOL {
+                RECT r{};
+                ::GetWindowRect(c, &r);
+                if (r.bottom - r.top < 640) reinterpret_cast<std::vector<HWND>*>(p)->push_back(c);
+                return TRUE;
+            }, reinterpret_cast<LPARAM>(&g_settingsCtl));
+
+            // licence page
+            {
+                HFONT mono = MakeFont(11, FW_NORMAL, L"Consolas");
+                HWND key = Make(L"EDIT", L"", WS_BORDER | ES_AUTOHSCROLL, R(20, 316, 700, 34), ID_KEY);
+                Font(key, mono);
+                g_licenceCtl.push_back(key);
+                g_licenceCtl.push_back(Btn(L"paste", R(728, 316, 32, 34), ID_PASTE, false));
+                HWND rem = Make(L"BUTTON", L"Remember License", BS_AUTOCHECKBOX, R(272, 398, 180, 22), ID_REMEMBER);
+                ::SetWindowTheme(rem, L"", L"");
+                g_licenceCtl.push_back(rem);
+                g_licenceCtl.push_back(Btn(L"Login", R(640, 390, 120, 38), ID_LOGIN, true));
+                g_licenceCtl.push_back(Btn(L"Discord", R(20, 390, 116, 38), ID_DISCORD, false));
+                ::SendMessageW(rem, BM_SETCHECK, BST_CHECKED, 0);
+            }
+
             ReloadList();
             SyncFromState();
+            { std::wstring stored; if (lic::Remembered(stored)) ShowPage(kPageSettings); else ShowPage(kPageLicence); }
             ::SetTimer(h, 1, 500, nullptr);
             return 0;
         }
@@ -405,7 +604,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             HDC dc = ::BeginPaint(h, &ps);
             RECT client{};
             ::GetClientRect(h, &client);
-            PaintBody(h, dc, client);
+            if (g_page == kPageLicence) PaintLicence(dc, client); else PaintBody(h, dc, client);
             ::EndPaint(h, &ps);
             return 0;
         }
@@ -421,9 +620,23 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             static HBRUSH br = ::CreateSolidBrush(kCard);
             return (LRESULT)br;
         }
+        case WM_CTLCOLORBTN: {
+            HDC dc = (HDC)wp;
+            static HBRUSH night = ::CreateSolidBrush(RGB(8, 24, 58));
+            if (g_page != kPageLicence) return (LRESULT)night;
+            ::SetBkColor(dc, RGB(8, 24, 58));
+            ::SetTextColor(dc, kIce);
+            return (LRESULT)night;
+        }
         case WM_CTLCOLOREDIT:
         case WM_CTLCOLORLISTBOX: {
             HDC dc = (HDC)wp;
+            if (g_page == kPageLicence) {
+                static HBRUSH ink = ::CreateSolidBrush(RGB(6, 16, 38));
+                ::SetBkColor(dc, RGB(6, 16, 38));
+                ::SetTextColor(dc, kIce);
+                return (LRESULT)ink;
+            }
             ::SetBkColor(dc, kCard);
             ::SetTextColor(dc, kText);
             static HBRUSH br = ::CreateSolidBrush(kCard);
@@ -434,7 +647,8 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             HWND over = ::ChildWindowFromPoint(h, p);
             const int id = over ? ::GetDlgCtrlID(over) : 0;
             const bool isBtn = id == ID_ADD || id == ID_REMOVE || id == ID_SAVE || id == ID_STARTSTOP ||
-                               id == ID_CLOSE || id == ID_INJECT;
+                               id == ID_CLOSE || id == ID_INJECT || id == ID_LOGIN || id == ID_PASTE ||
+                               id == ID_DISCORD;
             if (!isBtn) over = nullptr;
             if (over != g_hover) {
                 HWND was = g_hover;
@@ -453,7 +667,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_GETMINMAXINFO: {
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
-            mm->ptMinTrackSize = {S(620), S(636)};
+            mm->ptMinTrackSize = g_page == kPageLicence ? POINT{S(700), S(400)} : POINT{S(620), S(636)};
             return 0;
         }
         case WM_COMMAND: ui::OnCommand(wp, lp); return 0;
@@ -494,9 +708,10 @@ bool ui::Show(HINSTANCE inst) {
         ::RegisterClassExW(&r);
     }
     const UINT dpi = g_dpi ? g_dpi : ::GetDpiForSystem();
-    RECT want{0, 0, 620, 606};
+    g_dpi = dpi;
+    RECT want{0, 0, 780, 430};
     ::AdjustWindowRectExForDpi(&want, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE, 0, dpi);
-    g_win = ::CreateWindowExW(0, kUiClass, L"ldb-bypass", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+    g_win = ::CreateWindowExW(0, kUiClass, L"gogobypass+", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
                               CW_USEDEFAULT, CW_USEDEFAULT, want.right - want.left, want.bottom - want.top, nullptr,
                               nullptr, inst, nullptr);
     if (!g_win) {

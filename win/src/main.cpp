@@ -1,6 +1,7 @@
 #include "appstate.h"
 #include "hook.h"
 #include "journal.h"
+#include "license.h"
 #include "log.h"
 #include "modes.h"
 #include "nag.h"
@@ -500,6 +501,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     journal::Reset();
     journal::SetStatePath(u::JoinPath(dir, L"state.txt"));
     logx::Fmt(L"start elevated=%d exe=%s", u::IsElevated() ? 1 : 0, u::ExeDir().c_str());
+    logx::Fmt(L"machine=%s", lic::MachineId().c_str());
+    { std::wstring k; const bool r = lic::Remembered(k); logx::Fmt(L"licence remembered=%d", r ? 1 : 0); if (!r) { std::wstring w; lic::Validate(k, &w); } }
 
     if (!u::IsElevated())
         logx::Line(L"WARN not elevated: SendInput/SetForegroundWindow against an elevated browser may be refused");

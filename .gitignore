@@ -16,6 +16,7 @@ out/
 CMakeUserPresets.json
 compile_commands.json
 
-# local runtime state
+# signing key stays local
+tools/keys/
 *.tmp
 research/probes/out/
