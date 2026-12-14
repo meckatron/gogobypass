@@ -115,21 +115,21 @@ std::wstring MachineIdShort() {
     return id.size() >= 8 ? id.substr(0, 8) : id;
 }
 
-bool Validate(const std::wstring& key, std::wstring* why) {
-    auto fail = [&](const wchar_t* r) {
+lic::State Check(const std::wstring& key, int* daysLeft, std::wstring* why) {
+    auto bad = [&](const wchar_t* r) {
         if (why) *why = r;
-        return false;
+        return lic::State::Invalid;
     };
     const size_t a = key.find(L'.');
     const size_t b = key.find(L'.', a + 1);
-    if (a == std::wstring::npos || b == std::wstring::npos) return fail(L"not a licence key");
-    if (key.substr(0, a) != L"GGB1") return fail(L"unknown key version");
+    if (a == std::wstring::npos || b == std::wstring::npos) return bad(L"not a licence key");
+    if (key.substr(0, a) != L"GGB1") return bad(L"unknown key version");
 
     std::string payload, sig;
-    if (!UnB64(key.substr(a + 1, b - a - 1), payload)) return fail(L"payload not base64");
-    if (!UnB64(key.substr(b + 1), sig)) return fail(L"signature not base64");
-    if (payload.size() < 14) return fail(L"payload too short");
-    if (!VerifySig(payload, sig)) return fail(L"signature does not match");
+    if (!UnB64(key.substr(a + 1, b - a - 1), payload)) return bad(L"payload not base64");
+    if (!UnB64(key.substr(b + 1), sig)) return bad(L"signature not base64");
+    if (payload.size() < 14) return bad(L"payload too short");
+    if (!VerifySig(payload, sig)) return bad(L"signature does not match");
 
     const std::wstring me = MachineId();
     std::string mine;
@@ -137,25 +137,40 @@ bool Validate(const std::wstring& key, std::wstring* why) {
         mine.push_back(static_cast<char>(std::stoi(me.substr(i, 2), nullptr, 16)));
     }
     if (mine.size() != 8 || std::memcmp(mine.data(), payload.data() + 1, 8) != 0)
-        return fail(L"key belongs to another machine");
+        return bad(L"key belongs to another machine");
 
     const auto expiry = static_cast<unsigned>(static_cast<unsigned char>(payload[9])) |
                         static_cast<unsigned>(static_cast<unsigned char>(payload[10])) << 8 |
                         static_cast<unsigned>(static_cast<unsigned char>(payload[11])) << 16 |
                         static_cast<unsigned>(static_cast<unsigned char>(payload[12])) << 24;
-    if (expiry != 0xffffffffu) {
-        SYSTEMTIME st{};
-        ::GetSystemTime(&st);
-        FILETIME ft{};
-        ::SystemTimeToFileTime(&st, &ft);
-        ULARGE_INTEGER li{};
-        li.LowPart = ft.dwLowDateTime;
-        li.HighPart = ft.dwHighDateTime;
-        const long long days = static_cast<long long>(li.QuadPart / 864000000000LL) - 154497;  // days since 2024-01-01
-        if (days > static_cast<long long>(expiry)) return fail(L"licence expired");
-    }
     if (why) why->clear();
-    return true;
+    if (expiry == 0xffffffffu) {
+        if (daysLeft) *daysLeft = -1;  // lifetime
+        return lic::State::Valid;
+    }
+
+    SYSTEMTIME st{};
+    ::GetSystemTime(&st);
+    FILETIME ft{};
+    ::SystemTimeToFileTime(&st, &ft);
+    ULARGE_INTEGER li{};
+    li.LowPart = ft.dwLowDateTime;
+    li.HighPart = ft.dwHighDateTime;
+    const long long days = static_cast<long long>(li.QuadPart / 864000000000LL) - 154497;
+    const long long left = static_cast<long long>(expiry) - days;
+    if (daysLeft) *daysLeft = static_cast<int>(left);
+    if (left >= 0) return lic::State::Valid;
+    if (left >= -kGraceDays) {
+        if (why) *why = L"licence expired, grace period";
+        return lic::State::Grace;
+    }
+    if (why) *why = L"licence expired";
+    return lic::State::Expired;
+}
+
+bool Validate(const std::wstring& key, std::wstring* why) {
+    const lic::State s = Check(key, nullptr, why);
+    return s == lic::State::Valid || s == lic::State::Grace;
 }
 
 bool ExpiryText(const std::wstring& key, std::wstring& out) {
