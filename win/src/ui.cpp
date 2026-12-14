@@ -560,7 +560,7 @@ void PaintBody(HWND h, HDC dc, const RECT& client) {
         ::SetTextColor(dc, kFaint);
         std::wstring line = LicenceLine();
         std::wstring fk, fu;
-        if (lic::Remembered(fk) && lic::UpdatesText(fk, fu)) line += L" - " + fu;
+        if (lic::Remembered(fk) && lic::UpdatesText(fk, fu) && fu != L"lifetime") line += L" - " + fu;
         line += L"  machine " + lic::MachineIdShort();
         RECT lr{S(300), S(556), S(588), S(578)};
         ::DrawTextW(dc, line.c_str(), -1, &lr, DT_RIGHT | DT_SINGLELINE | DT_END_ELLIPSIS);
