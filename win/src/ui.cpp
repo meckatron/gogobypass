@@ -46,6 +46,7 @@ enum : int {
 
 constexpr int kPageLicence = 0, kPageSettings = 1;
 int g_page = kPageLicence;
+bool g_licensed = false;  // per session: every launch must pass the gate again
 
 std::vector<HWND> g_settingsCtl, g_licenceCtl;
 
@@ -337,6 +338,7 @@ void TryLogin() {
     std::wstring why;
     if (lic::Validate(key, &why)) {
         lic::Store(key, ::IsDlgButtonChecked(g_win, ID_REMEMBER) == BST_CHECKED);
+        g_licensed = true;
         logx::Line(L"licence: accepted");
         g_note = L"licence accepted";
         ShowPage(kPageSettings);
@@ -359,6 +361,8 @@ void Note(const std::wstring& text) {
 }
 
 bool Visible() { return g_win && ::IsWindowVisible(g_win); }
+
+bool Licensed() { return g_licensed; }
 
 void ShowLicence() {
     if (!g_win) return;
@@ -623,7 +627,11 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
             ReloadList();
             SyncFromState();
-            { std::wstring stored; if (lic::Remembered(stored)) ShowPage(kPageSettings); else ShowPage(kPageLicence); }
+            {
+                std::wstring stored;
+                if (lic::Remembered(stored)) ::SetDlgItemTextW(h, ID_KEY, stored.c_str());
+                ShowPage(kPageLicence);  // gate every launch, key only prefilled
+            }
             ::SetTimer(h, 1, 500, nullptr);
             return 0;
         }

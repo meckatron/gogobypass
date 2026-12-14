@@ -232,6 +232,7 @@ void Shutdown();
 
 bool HookSink(KeyAction a) {
     if (!g_tray) return false;
+    if (!ui::Licensed()) return false;  // subscription gate: keyboard stays system-default until login
     MaybeInject();  // first chord is the natural moment to arm the in-process layer too
     // no destination and not away: let the system have the key instead of eating it silently
     if (a == KeyAction::CycleForward || a == KeyAction::CycleBackward) {
@@ -591,6 +592,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     SpawnGuard();
     logx::Line(L"running");
     if (openUi) ui::Show(inst);
+    else ui::OpenLicence();  // subscription gate on every launch
 
     if (diagOnly) {
         Diag();
