@@ -21,6 +21,14 @@ bool SkipClass(std::wstring_view cls) {
            cls == L"Shell_SecondaryTrayWnd" || cls.find(L"LdbBypass") != std::wstring_view::npos;
 }
 
+bool AllowedImage(std::wstring_view image);
+
+bool Usable(HWND h) {
+    if (!h || !::IsWindow(h) || !::IsWindowVisible(h) || ::GetAncestor(h, GA_ROOT) != h) return false;
+    return u::PidOf(h) != g_self && !switcher::IsLdbWindow(h) && !SkipClass(u::ClassOf(h)) &&
+           !u::IsShellSurface(h) && AllowedImage(u::ImageOf(u::PidOf(h)));
+}
+
 bool AllowedImage(std::wstring_view image) {
     if (g_any) return true;
     return std::ranges::any_of(g_allow, [&](const std::wstring& s) { return u::EndsWithNoCase(image, s); });
@@ -126,15 +134,11 @@ void Forget(HWND h) {
 std::vector<HWND> Targets() {
     std::lock_guard lock(g_mtx);
     std::vector<HWND> out;
-    auto ok = [](HWND h) {
-        return h && ::IsWindowVisible(h) && ::GetAncestor(h, GA_ROOT) == h && u::PidOf(h) != g_self &&
-               !IsLdbWindow(h) && !SkipClass(u::ClassOf(h)) && AllowedImage(u::ImageOf(u::PidOf(h)));
-    };
     for (HWND h : g_mru)
-        if (ok(h)) out.push_back(h);
+        if (Usable(h)) out.push_back(h);
     if (out.empty())
         for (HWND h : u::TopLevelWindows())
-            if (ok(h)) out.push_back(h);
+            if (Usable(h)) out.push_back(h);
     g_has = !out.empty();
     return out;
 }
@@ -148,7 +152,7 @@ HWND PickTarget(int direction) {
     auto usable = [](HWND h) {
         return h && ::IsWindow(h) && ::IsWindowVisible(h) && ::GetAncestor(h, GA_ROOT) == h &&
                u::PidOf(h) != g_self && !IsLdbWindow(h) && !SkipClass(u::ClassOf(h)) &&
-               AllowedImage(u::ImageOf(u::PidOf(h)));
+               !u::IsShellSurface(h) && AllowedImage(u::ImageOf(u::PidOf(h)));
     };
     if (g_mru.empty()) {
         for (HWND h : u::TopLevelWindows())

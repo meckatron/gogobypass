@@ -17,7 +17,7 @@ set "DEFS=/DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_WIN32_WINNT=0
 set "OPTS=/nologo /c /W4 /permissive- /guard:cf /EHsc /std:c++20 /O2 /MT /Fo"
 
 for %%T in (ldb-bypass ldb-bypass-user) do (
-  for %%S in (main util hook ui shots) do (
+  for %%S in (main util hook ui shots switcher) do (
     echo compiling %%S for %%T
     cl %DEFS% %OPTS%CMakeFiles\%%T.dir\src\%%S.cpp.obj ..\src\%%S.cpp || exit /b 1
   )

@@ -112,6 +112,7 @@ void Note(const std::wstring& text) {
 }
 
 void ReloadList() {
+
     HWND list = ::GetDlgItem(g_win, ID_LIST);
     if (!list) return;
     ::SendMessageW(list, LB_RESETCONTENT, 0, 0);
@@ -208,6 +209,11 @@ void PaintEmpty(HDC dc, HWND list) {
 }  // namespace
 
 namespace ui {
+
+void Note(const std::wstring& text) {
+    g_note = text;
+    if (g_win && ::IsWindow(g_win)) ::InvalidateRect(g_win, nullptr, FALSE);
+}
 
 bool Visible() { return g_win && ::IsWindowVisible(g_win); }
 

@@ -61,6 +61,19 @@ bool EndsWithNoCase(std::wstring_view s, std::wstring_view suffix) {
 
 HWND ForegroundWindow() { return ::GetForegroundWindow(); }
 
+bool IsShellSurface(HWND h) {
+    if (!h) return false;
+    static const wchar_t* const kClasses[] = {
+        L"Windows.UI.Core.CoreWindow", L"XamlExplorerHostIslandWindow", L"MultitaskingViewFrame",
+        L"TaskListThumbnailWnd", L"ForegroundStaging", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd",
+        L"Windows.Internal.Shell.TabProxyWindow", L"TopLevelWindowForOverflowXamlIsland",
+        L"Progman", L"WorkerW"};
+    const std::wstring cls = ClassOf(h);
+    for (const wchar_t* k : kClasses)
+        if (cls == k) return true;
+    return false;
+}
+
 bool ActivateWindow(HWND target) {
     if (!target) return false;
     if (HWND root = ::GetAncestor(target, GA_ROOT)) target = root;  // children are not foreground-able

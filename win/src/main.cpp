@@ -74,6 +74,14 @@ void DoShot() {
 }
 
 void OpenStart() {
+    // Win again while Start is open closes it, like the real key
+    HWND fg = u::ForegroundWindow();
+    if (fg && u::IsShellSurface(fg)) {
+        ::keybd_event(VK_ESCAPE, 0, 0, 0);
+        ::keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, 0);
+        logx::Line(L"start: shell was open, closed it");
+        return;
+    }
     // a real mouse click on the Start button; posting to it does nothing on Win11
     if (HWND bar = nag::FindMainTaskbar()) {
         if (HWND start = ::FindWindowExW(bar, nullptr, L"Start", nullptr)) {
@@ -141,8 +149,18 @@ void MaybeInject() {
     InjectInto(u::PidOf(g_ldb));
 }
 
+void DismissShell(const wchar_t* why) {
+    HWND fg = u::ForegroundWindow();
+    if (!fg || !u::IsShellSurface(fg)) return;
+    ::keybd_event(VK_ESCAPE, 0, 0, 0);
+    ::keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, 0);
+    ::Sleep(140);  // let the shell give focus back before we try to move it
+    logx::Fmt(L"shell: closed open Start/tray before %s", why);
+}
+
 void DoLeave() {
     if (g_away) return;
+    DismissShell(L"leave");
     switcher::ResetCursor();
     switcher::SetCycling(true);
     if (g_holdEvent) ::SetEvent(g_holdEvent);  // browser keeps believing it is foreground
@@ -157,6 +175,7 @@ void DoLeave() {
 
 void DoReturn() {
     if (!g_away) return;
+    DismissShell(L"return");
     const LeaveState st = Snapshot();
     const bool ok = g_mode == ModeKind::Desktop ? ReturnDesktop(st)
                    : g_mode == ModeKind::Overlay ? ReturnOverlay(st)
@@ -172,6 +191,7 @@ void DoCycle() {
         DoLeave();
         return;
     }
+    DismissShell(L"cycle");
     if (g_mode == ModeKind::Overlay) {
         if (HWND t = switcher::PickTarget(+1)) {
             u::ActivateWindow(t);
