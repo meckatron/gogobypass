@@ -7,7 +7,7 @@ without touching a single installed file.
 
 - `research/` — evidence ledger and probes (what the browser actually does, with sources)
 - `win/` — the tool: LL hook at the head of the chain, allowlist switcher, nag suppression, journal + guard
-- `mac/` — reserved for the macOS port
+- `mac/` — macOS port (menu bar agent, `Cmd+Tab` switcher, same key format; see `mac/README.md`)
 - `tests/matrix.md` — validation matrix, empty cells are open work
 - `docs/STATUS.md` — what works today and what still needs an exam window to prove
 
