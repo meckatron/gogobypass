@@ -1,0 +1,64 @@
+20:09:29.152 input desktop = [LDBTEST] handle=0x9a0
+20:09:29.153 alt desktop created handle=0x9b4
+20:09:29.153 foreground before switch = 0x110484
+20:09:29.154 observer fg=0x110484 class=[]
+20:09:29.664 observer fg=0x110484 class=[]
+20:09:30.179 observer fg=0x110484 class=[]
+20:09:30.368 worker bound to [LDBTEST]
+20:09:30.369 RegisterClass=49868
+20:09:30.378 CreateWindowEx=0x80a92 err=0
+20:09:30.378 SetForegroundWindow=True fg=0x80a92 class=[DeskTestWnd]
+20:09:30.378 alt-desk fg fg=NULL
+20:09:30.631 alt-desk fg fg=NULL
+20:09:30.693 observer fg=NULL
+20:09:30.882 alt-desk fg fg=NULL
+20:09:31.071 SWITCH AWAY -> True
+20:09:31.086 sending F15 marker
+20:09:31.133 alt-desk fg fg=NULL
+20:09:31.197 observer fg=NULL
+20:09:31.402 alt-desk fg fg=NULL
+20:09:31.653 alt-desk fg fg=NULL
+20:09:31.701 observer fg=NULL
+20:09:31.918 alt-desk fg fg=NULL
+20:09:32.169 alt-desk fg fg=NULL
+20:09:32.216 observer fg=NULL
+20:09:32.309 marker received = False
+20:09:32.434 alt-desk fg fg=NULL
+20:09:32.699 alt-desk fg fg=NULL
+20:09:32.730 observer fg=NULL
+20:09:32.962 alt-desk fg fg=NULL
+20:09:33.227 alt-desk fg fg=NULL
+20:09:33.243 observer fg=NULL
+20:09:33.755 observer fg=NULL
+20:09:34.256 observer fg=NULL
+20:09:34.770 observer fg=NULL
+20:09:35.271 observer fg=NULL
+20:09:35.775 observer fg=NULL
+20:09:36.086 SWITCH BACK -> False
+20:09:36.289 observer fg=NULL
+20:09:36.492 restoring foreground 0x110484 -> False
+20:09:36.555 restoring foreground 0x110484 -> False
+20:09:36.618 restoring foreground 0x110484 -> False
+20:09:36.680 restoring foreground 0x110484 -> False
+20:09:36.742 restoring foreground 0x110484 -> False
+20:09:36.805 restoring foreground 0x110484 -> False
+20:09:36.805 observer fg=NULL
+20:09:36.867 restoring foreground 0x110484 -> False
+20:09:36.930 restoring foreground 0x110484 -> False
+20:09:36.994 restoring foreground 0x110484 -> False
+20:09:37.057 restoring foreground 0x110484 -> False
+20:09:37.119 restoring foreground 0x110484 -> False
+20:09:37.182 restoring foreground 0x110484 -> False
+20:09:37.246 restoring foreground 0x110484 -> False
+20:09:37.308 restoring foreground 0x110484 -> False
+20:09:37.308 observer fg=NULL
+20:09:37.371 restoring foreground 0x110484 -> False
+20:09:37.435 restoring foreground 0x110484 -> False
+20:09:37.498 restoring foreground 0x110484 -> False
+20:09:37.562 restoring foreground 0x110484 -> False
+20:09:37.626 restoring foreground 0x110484 -> False
+20:09:37.688 restoring foreground 0x110484 -> False
+20:09:37.812 observer fg=NULL
+20:09:38.314 observer fg=NULL
+20:09:38.565 observer after return fg=NULL
+20:09:38.565 worker exit

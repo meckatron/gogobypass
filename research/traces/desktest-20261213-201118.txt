@@ -1,0 +1,58 @@
+20:11:18.659 input desktop = [Default] handle=0x9a8
+20:11:18.659 alt desktop created handle=0x9ac
+20:11:18.659 foreground before switch = 0x105ac
+20:11:18.661 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:19.176 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:19.679 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:19.866 worker bound to [LDBTEST]
+20:11:19.867 RegisterClass=49940
+20:11:19.875 CreateWindowEx=0x1b0a84 err=0
+20:11:19.875 waiting for desktop to become input...
+20:11:20.194 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:20.589 SWITCH AWAY -> True
+20:11:20.590 after switch SetForegroundWindow=True fg=0x1b0a84 class=[DeskTestWnd]
+20:11:20.599 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:20.699 observer fg=NULL
+20:11:20.762 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:20.922 sending F15 marker
+20:11:20.922 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.080 ALT-DESK WINDOW GOT KEYDOWN vk=0x7e -> input reaches the switched-to desktop
+20:11:21.080 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.207 observer fg=NULL
+20:11:21.239 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.398 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.556 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.716 observer fg=NULL
+20:11:21.716 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:21.874 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.031 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.189 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.220 observer fg=NULL
+20:11:22.347 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.504 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.662 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.725 observer fg=NULL
+20:11:22.820 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:22.978 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.137 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.233 observer fg=NULL
+20:11:23.296 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.455 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.611 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.737 observer fg=NULL
+20:11:23.770 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:23.927 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:24.086 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:24.244 observer fg=NULL
+20:11:24.244 alt-desk fg fg=0x1b0a84 class=[DeskTestWnd]
+20:11:24.403 marker received = True
+20:11:24.753 observer fg=NULL
+20:11:25.258 observer fg=NULL
+20:11:25.765 observer fg=NULL
+20:11:26.269 observer fg=NULL
+20:11:26.624 SWITCH BACK -> True
+20:11:26.773 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:27.281 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:27.786 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:27.833 observer after return fg=0x105ac class=[Chrome_WidgetWin_1]
+20:11:27.881 worker exit

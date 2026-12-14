@@ -1,0 +1,21 @@
+# build output
+win/build/
+out/
+*.obj
+*.exe
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.res
+*.log
+
+# editor / tool state
+.vs/
+.vscode/
+CMakeUserPresets.json
+compile_commands.json
+
+# local runtime state
+*.tmp
+research/probes/out/

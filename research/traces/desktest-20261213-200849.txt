@@ -1,0 +1,25 @@
+20:08:49.662 input desktop = [Default] handle=0x958
+20:08:49.663 alt desktop created handle=0x98c
+20:08:49.665 observer fg=0xf0832 class=[Chrome_WidgetWin_1]
+20:08:50.175 observer fg=0xf0832 class=[Chrome_WidgetWin_1]
+20:08:50.690 observer fg=0xf0832 class=[Chrome_WidgetWin_1]
+20:08:50.877 worker bound to [LDBTEST]
+20:08:50.878 RegisterClass=49940
+20:08:50.889 CreateWindowEx=0x110484 err=0
+20:08:50.889 SetForegroundWindow=False fg=NULL
+20:08:51.206 observer fg=0xf0832 class=[Chrome_WidgetWin_1]
+20:08:51.605 SWITCH AWAY -> True
+20:08:51.720 observer fg=NULL
+20:08:52.234 observer fg=NULL
+20:08:52.734 observer fg=NULL
+20:08:53.250 observer fg=NULL
+20:08:53.763 observer fg=NULL
+20:08:54.310 observer fg=NULL
+20:08:54.825 observer fg=NULL
+20:08:55.340 observer fg=NULL
+20:08:55.605 SWITCH BACK -> False
+20:08:55.840 observer fg=NULL
+20:08:56.343 observer fg=NULL
+20:08:56.843 observer fg=NULL
+20:08:57.110 observer after return fg=NULL
+20:08:57.110 worker exit

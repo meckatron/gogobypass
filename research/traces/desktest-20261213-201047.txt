@@ -1,0 +1,45 @@
+20:10:48.089 input desktop = [Default] handle=0x980
+20:10:48.089 alt desktop created handle=0x9a4
+20:10:48.090 foreground before switch = 0x105ac
+20:10:48.091 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:48.598 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:49.113 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:49.304 worker bound to [LDBTEST]
+20:10:49.305 RegisterClass=49930
+20:10:49.316 CreateWindowEx=0x2c047a err=0
+20:10:49.316 waiting for desktop to become input...
+20:10:49.630 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:50.021 SWITCH AWAY -> True
+20:10:50.022 after switch SetForegroundWindow=True fg=0x2c047a class=[DeskTestWnd]
+20:10:50.028 alt-desk fg fg=NULL
+20:10:50.145 observer fg=NULL
+20:10:50.286 alt-desk fg fg=NULL
+20:10:50.442 sending F15 marker
+20:10:50.551 alt-desk fg fg=NULL
+20:10:50.660 observer fg=NULL
+20:10:50.815 alt-desk fg fg=NULL
+20:10:51.081 alt-desk fg fg=NULL
+20:10:51.175 observer fg=NULL
+20:10:51.332 alt-desk fg fg=NULL
+20:10:51.582 alt-desk fg fg=NULL
+20:10:51.644 marker received = False
+20:10:51.690 observer fg=NULL
+20:10:51.846 alt-desk fg fg=NULL
+20:10:52.110 alt-desk fg fg=NULL
+20:10:52.205 observer fg=NULL
+20:10:52.363 alt-desk fg fg=NULL
+20:10:52.614 alt-desk fg fg=NULL
+20:10:52.707 observer fg=NULL
+20:10:52.865 alt-desk fg fg=NULL
+20:10:53.210 observer fg=NULL
+20:10:53.714 observer fg=NULL
+20:10:54.217 observer fg=NULL
+20:10:54.725 observer fg=NULL
+20:10:55.233 observer fg=NULL
+20:10:55.738 observer fg=NULL
+20:10:56.041 SWITCH BACK -> True
+20:10:56.245 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:56.752 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:57.260 observer fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:57.260 observer after return fg=0x105ac class=[Chrome_WidgetWin_1]
+20:10:57.260 worker exit
