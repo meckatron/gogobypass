@@ -1,5 +1,6 @@
 #include "appstate.h"
 #include "hook.h"
+#include "grab.h"
 #include "journal.h"
 #include "license.h"
 #include "log.h"
@@ -28,6 +29,8 @@ constexpr UINT WM_APP_CYCLE = WM_APP + 3;
 constexpr UINT WM_APP_UI = WM_APP + 4;
 constexpr UINT WM_APP_START = WM_APP + 5;
 constexpr UINT WM_APP_SHOT = WM_APP + 6;
+constexpr UINT WM_APP_COPY = WM_APP + 7;
+constexpr UINT WM_APP_PASTE = WM_APP + 8;
 constexpr UINT kTrayId = 1;
 constexpr UINT kMenuExit = 100;
 constexpr UINT kMenuDiag = 101;
@@ -73,6 +76,21 @@ void DoShot() {
     } else {
         ui::Note(L"shot failed, see the log");
     }
+}
+
+void DoCopy() {
+    HWND target = (g_ldb && ::IsWindow(g_ldb)) ? g_ldb : u::ForegroundWindow();
+    const int n = grab::CopySelection(target);
+    ui::Note(n ? L"selection copied to clipboard" : L"nothing selected in the browser");
+}
+
+void DoPaste() {
+    if (!g_ldb || !::IsWindow(g_ldb)) {
+        ui::Note(L"no browser window - paste like normal");
+        return;
+    }
+    grab::PasteInto(g_ldb);
+    ui::Note(L"pasted into the browser");
 }
 
 void OpenStart() {
@@ -245,6 +263,8 @@ bool HookSink(KeyAction a) {
                     : a == KeyAction::Return ? WM_APP_RETURN
                     : a == KeyAction::Start ? WM_APP_START
                     : a == KeyAction::Shot ? WM_APP_SHOT
+                    : a == KeyAction::Copy ? WM_APP_COPY
+                    : a == KeyAction::Paste ? WM_APP_PASTE
                                             : WM_APP_CYCLE;
     ::PostMessageW(g_tray, (UINT)wp, 0, 0);
     Rehook();  // take the head again immediately after handling, for the next key
@@ -322,7 +342,8 @@ LRESULT CALLBACK TrayProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CREATE: {
             // lower-integrity callers (the asInvoker twin, scripts) must be able to talk to us
-            const UINT msgs[] = {WM_CLOSE, WM_APP_LEAVE, WM_APP_RETURN, WM_APP_CYCLE, WM_APP_UI, WM_APP_SHOT};
+            const UINT msgs[] = {WM_CLOSE, WM_APP_LEAVE, WM_APP_RETURN, WM_APP_CYCLE, WM_APP_UI, WM_APP_SHOT,
+                                 WM_APP_COPY, WM_APP_PASTE};
             for (UINT m : msgs) ::ChangeWindowMessageFilterEx(h, m, MSGFLT_ALLOW, nullptr);
             return 0;
         }
@@ -332,6 +353,8 @@ LRESULT CALLBACK TrayProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP_CYCLE: DoCycle(); return 0;
         case WM_APP_UI: ui::Show(g_inst); return 0;
         case WM_APP_SHOT: DoShot(); return 0;
+        case WM_APP_COPY: DoCopy(); return 0;
+        case WM_APP_PASTE: DoPaste(); return 0;
         case WM_APP_START:
             if (!g_away) DoLeave();   // Start would open behind the browser otherwise
             OpenStart();

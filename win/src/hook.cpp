@@ -53,6 +53,8 @@ bool MatchChord(WPARAM vk) {
     const bool shift = Down(VK_SHIFT);
     if (ctrl && alt && vk == 'L') return true;
     if (ctrl && alt && vk == 'S') return true;
+    if (ctrl && alt && vk == 'C') return true;
+    if (ctrl && alt && vk == 'V') return true;
     if (ctrl && alt && vk == VK_BACK) return true;
     if (ctrl && alt && vk == VK_TAB) return true;
     if (alt && !ctrl && vk == VK_TAB && !shift) return true;
@@ -65,6 +67,8 @@ bool MatchChord(WPARAM vk) {
 KeyAction ActionFor(WPARAM vk) {
     if (vk == 'L' && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::Leave;
     if (vk == 'S' && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::Shot;
+    if (vk == 'C' && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::Copy;
+    if (vk == 'V' && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::Paste;
     if (vk == VK_BACK && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::Return;
     if (vk == VK_TAB && Down(VK_CONTROL) && Down(VK_MENU)) return KeyAction::CycleForward;
     if (vk == VK_TAB && Down(VK_SHIFT) && Down(VK_MENU)) return KeyAction::CycleBackward;
