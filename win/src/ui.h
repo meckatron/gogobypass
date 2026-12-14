@@ -11,6 +11,8 @@ bool Show(HINSTANCE inst);
 bool Visible();
 void Refresh();
 void Note(const std::wstring& text);
+void ShowLicence();
+void OpenLicence();   // shows the window on the licence page
 void Close();
 void OnCommand(WPARAM wparam, LPARAM lparam);
 void OnTimer();

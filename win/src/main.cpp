@@ -33,6 +33,7 @@ constexpr UINT kMenuExit = 100;
 constexpr UINT kMenuDiag = 101;
 constexpr UINT kMenuMode = 102;
 constexpr UINT kMenuUi = 103;
+constexpr UINT kMenuLicence = 104;
 
 HWND g_tray = nullptr;
 HINSTANCE g_inst = nullptr;
@@ -299,6 +300,7 @@ void TrayMenu() {
     ::AppendMenuW(m, MF_STRING, 1, g_away ? L"Return" : L"Leave");
     ::AppendMenuW(m, MF_STRING, kMenuMode, ModeLabel());
     ::AppendMenuW(m, MF_STRING, kMenuUi, L"Open window...");
+    ::AppendMenuW(m, MF_STRING, kMenuLicence, L"Licence key...");
     ::AppendMenuW(m, MF_STRING, kMenuDiag, L"Write diagnostics to log");
     ::AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     ::AppendMenuW(m, MF_STRING, kMenuExit, L"Exit and restore");
@@ -309,6 +311,7 @@ void TrayMenu() {
         case 1: g_away ? DoReturn() : DoLeave(); break;
         case kMenuMode: CycleMode(); break;
         case kMenuUi: ::PostMessageW(g_tray, WM_APP_UI, 0, 0); break;
+        case kMenuLicence: ui::OpenLicence(); break;
         case kMenuDiag: Diag(); break;
         case kMenuExit: Shutdown(); break;
     }

@@ -41,6 +41,7 @@ enum : int {
     ID_REMEMBER,
     ID_LOGIN,
     ID_DISCORD,
+    ID_LICBTN = 160,
 };
 
 constexpr int kPageLicence = 0, kPageSettings = 1;
@@ -359,6 +360,19 @@ void Note(const std::wstring& text) {
 
 bool Visible() { return g_win && ::IsWindowVisible(g_win); }
 
+void ShowLicence() {
+    if (!g_win) return;
+    std::wstring stored;
+    if (lic::Remembered(stored)) ::SetDlgItemTextW(g_win, ID_KEY, stored.c_str());
+    g_note = L"licence key";
+    ShowPage(kPageLicence);
+}
+
+void OpenLicence() {
+    Show(g_inst);
+    ShowLicence();
+}
+
 void Refresh() { if (g_win) SyncFromState(); }
 
 void Close() {
@@ -423,6 +437,7 @@ void OnCommand(WPARAM wparam, LPARAM) {
             SyncFromState();
             break;
         case ID_CLOSE: Close(); break;
+        case ID_LICBTN: ShowLicence(); break;
         case ID_LOGIN: TryLogin(); break;
         case ID_PASTE:
             if (::OpenClipboard(g_win)) {
@@ -511,6 +526,18 @@ void PaintBody(HWND h, HDC dc, const RECT& client) {
     }
     PaintEmpty(dc, ::GetDlgItem(h, ID_LIST));
 
+    {
+        ::SetBkMode(dc, TRANSPARENT);
+        auto lf = ::SelectObject(dc, g_small);
+        ::SetTextColor(dc, kFaint);
+        std::wstring key, exp, line = L"licence: none";
+        if (lic::Remembered(key)) line = lic::ExpiryText(key, exp) ? (L"licence: " + exp) : L"licence: invalid";
+        line += L"  machine " + lic::MachineIdShort();
+        RECT lr{S(300), S(556), S(588), S(578)};
+        ::DrawTextW(dc, line.c_str(), -1, &lr, DT_RIGHT | DT_SINGLELINE | DT_END_ELLIPSIS);
+        ::SelectObject(dc, lf);
+    }
+
     ::SetBkMode(dc, TRANSPARENT);
     auto f = ::SelectObject(dc, g_small);
     ::SetTextColor(dc, kFaint);
@@ -569,6 +596,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             Btn(L"Save", R(302, 566, 100, 30), ID_SAVE, true);
             Btn(L"Start", R(410, 566, 118, 30), ID_STARTSTOP, true);
             Btn(L"Close", R(536, 566, 52, 30), ID_CLOSE, false);
+            Btn(L"Licence", R(214, 566, 80, 30), ID_LICBTN, false);
 
             // settings page controls, collected so the licence page can hide them
             EnumChildWindows(h, [](HWND c, LPARAM p) -> BOOL {
@@ -648,7 +676,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             const int id = over ? ::GetDlgCtrlID(over) : 0;
             const bool isBtn = id == ID_ADD || id == ID_REMOVE || id == ID_SAVE || id == ID_STARTSTOP ||
                                id == ID_CLOSE || id == ID_INJECT || id == ID_LOGIN || id == ID_PASTE ||
-                               id == ID_DISCORD;
+                               id == ID_DISCORD || id == ID_LICBTN;
             if (!isBtn) over = nullptr;
             if (over != g_hover) {
                 HWND was = g_hover;
