@@ -339,6 +339,7 @@ std::wstring LicenceLine() {
     switch (lic::Check(key, &d, &why)) {
         case lic::State::Grace: return L"GRACE - renew now (day " + std::to_wstring(-d) + L" of 3)";
         case lic::State::Expired: return L"licence expired";
+        case lic::State::Stale: return L"build newer than licence - renew to update";
         case lic::State::Invalid: return L"licence invalid";
         case lic::State::Valid: break;
     }
@@ -355,19 +356,21 @@ void TryLogin() {
     if (st == lic::State::Valid || st == lic::State::Grace) {
         lic::Store(key, ::IsDlgButtonChecked(g_win, ID_REMEMBER) == BST_CHECKED);
         g_licensed = true;
+        std::wstring updates;
+        const std::wstring uptxt = lic::UpdatesText(key, updates) ? L" (" + updates + L")" : L"";
         if (st == lic::State::Grace)
             g_note = L"accepted, grace day " + std::to_wstring(-days) + L" of 3 - renew";
         else if (days < 0)
-            g_note = L"licence accepted (lifetime)";
+            g_note = L"licence accepted (lifetime)" + uptxt;
         else
-            g_note = L"licence accepted, " + std::to_wstring(days) + L" days left";
-        logx::Fmt(L"licence: accepted state=%d days=%d", (int)st, days);
+            g_note = L"licence accepted, " + std::to_wstring(days) + L" days left" + uptxt;
+        logx::Fmt(L"licence: accepted state=%d days=%d updates=%s", (int)st, days, updates.c_str());
         ShowPage(kPageSettings);
         SyncFromState();
         return;
     }
-    logx::Fmt(L"licence: rejected (%s)", why.c_str());
-    g_note = L"rejected - " + why;
+    if (st == lic::State::Stale) g_note = L"rejected - update your key";
+    else g_note = L"rejected - " + why;
     ::InvalidateRect(g_win, nullptr, FALSE);
     ::SetFocus(::GetDlgItem(g_win, ID_KEY));
 }
@@ -556,6 +559,8 @@ void PaintBody(HWND h, HDC dc, const RECT& client) {
         auto lf = ::SelectObject(dc, g_small);
         ::SetTextColor(dc, kFaint);
         std::wstring line = LicenceLine();
+        std::wstring fk, fu;
+        if (lic::Remembered(fk) && lic::UpdatesText(fk, fu)) line += L" - " + fu;
         line += L"  machine " + lic::MachineIdShort();
         RECT lr{S(300), S(556), S(588), S(578)};
         ::DrawTextW(dc, line.c_str(), -1, &lr, DT_RIGHT | DT_SINGLELINE | DT_END_ELLIPSIS);

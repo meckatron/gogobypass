@@ -529,7 +529,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     journal::SetStatePath(u::JoinPath(dir, L"state.txt"));
     logx::Fmt(L"start elevated=%d exe=%s", u::IsElevated() ? 1 : 0, u::ExeDir().c_str());
     logx::Fmt(L"machine=%s", lic::MachineId().c_str());
-    { std::wstring k; const bool r = lic::Remembered(k); logx::Fmt(L"licence remembered=%d", r ? 1 : 0); if (!r) { std::wstring w; lic::Validate(k, &w); } }
+    { std::wstring k; const bool r = lic::Remembered(k); int d = 0; std::wstring w;
+      const int s = r ? static_cast<int>(lic::Check(k, &d, &w)) : -1;
+      logx::Fmt(L"licence remembered=%d state=%d days=%d (%s)", r ? 1 : 0, s, d, w.c_str()); }
 
     if (!u::IsElevated())
         logx::Line(L"WARN not elevated: SendInput/SetForegroundWindow against an elevated browser may be refused");

@@ -91,6 +91,34 @@ bool VerifySig(const std::string& payload, const std::string& sig) {
 
 std::wstring KeyFile() { return u::JoinPath(u::DataDir(), L"license.txt"); }
 
+int DaysFromYmd(int y, int m, int d) {
+    SYSTEMTIME st{};
+    st.wYear = static_cast<WORD>(y);
+    st.wMonth = static_cast<WORD>(m);
+    st.wDay = static_cast<WORD>(d);
+    FILETIME ft{};
+    ::SystemTimeToFileTime(&st, &ft);
+    ULARGE_INTEGER li{};
+    li.LowPart = ft.dwLowDateTime;
+    li.HighPart = ft.dwHighDateTime;
+    return static_cast<int>(li.QuadPart / 864000000000LL) - 154497;
+}
+
+void SplitDate(const char* s, int& y, int& m, int& d) {
+    // __DATE__ is "Mmm dd yyyy" with a space-padded day
+    static const char* const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    m = 1;
+    for (int i = 0; i < 12; ++i) {
+        if (s[0] == kMonths[i][0] && s[1] == kMonths[i][1] && s[2] == kMonths[i][2]) {
+            m = i + 1;
+            break;
+        }
+    }
+    d = (s[4] == ' ' ? 0 : (s[4] - '0') * 10) + (s[5] - '0');
+    y = (s[7] - '0') * 1000 + (s[8] - '0') * 100 + (s[9] - '0') * 10 + (s[10] - '0');
+}
+
 }  // namespace
 
 std::wstring MachineId() {
@@ -128,7 +156,7 @@ lic::State Check(const std::wstring& key, int* daysLeft, std::wstring* why) {
     std::string payload, sig;
     if (!UnB64(key.substr(a + 1, b - a - 1), payload)) return bad(L"payload not base64");
     if (!UnB64(key.substr(b + 1), sig)) return bad(L"signature not base64");
-    if (payload.size() < 14) return bad(L"payload too short");
+    if (payload.size() < 18) return bad(L"payload too short");
     if (!VerifySig(payload, sig)) return bad(L"signature does not match");
 
     const std::wstring me = MachineId();
@@ -143,7 +171,16 @@ lic::State Check(const std::wstring& key, int* daysLeft, std::wstring* why) {
                         static_cast<unsigned>(static_cast<unsigned char>(payload[10])) << 8 |
                         static_cast<unsigned>(static_cast<unsigned char>(payload[11])) << 16 |
                         static_cast<unsigned>(static_cast<unsigned char>(payload[12])) << 24;
+    const auto updates = static_cast<unsigned>(static_cast<unsigned char>(payload[14])) |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[15])) << 8 |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[16])) << 16 |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[17])) << 24;
     if (why) why->clear();
+    if (updates != 0xffffffffu && BuildDays() > static_cast<int>(updates)) {
+        if (why) *why = L"this build is newer than the licence covers - renew to update";
+        if (daysLeft) *daysLeft = 0;
+        return lic::State::Stale;
+    }
     if (expiry == 0xffffffffu) {
         if (daysLeft) *daysLeft = -1;  // lifetime
         return lic::State::Valid;
@@ -166,6 +203,12 @@ lic::State Check(const std::wstring& key, int* daysLeft, std::wstring* why) {
     }
     if (why) *why = L"licence expired";
     return lic::State::Expired;
+}
+
+int BuildDays() {
+    int y = 0, m = 0, d = 0;
+    SplitDate(__DATE__, y, m, d);
+    return DaysFromYmd(y, m, d);
 }
 
 bool Validate(const std::wstring& key, std::wstring* why) {
@@ -200,6 +243,33 @@ bool ExpiryText(const std::wstring& key, std::wstring& out) {
     return true;
 }
 
+bool UpdatesText(const std::wstring& key, std::wstring& out) {
+    const size_t a = key.find(L'.');
+    const size_t b = key.find(L'.', a + 1);
+    if (a == std::wstring::npos || b == std::wstring::npos) return false;
+    std::string payload;
+    if (!UnB64(key.substr(a + 1, b - a - 1), payload) || payload.size() < 18) return false;
+    const auto updates = static_cast<unsigned>(static_cast<unsigned char>(payload[14])) |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[15])) << 8 |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[16])) << 16 |
+                         static_cast<unsigned>(static_cast<unsigned char>(payload[17])) << 24;
+    if (updates == 0xffffffffu) {
+        out = L"lifetime";
+        return true;
+    }
+    FILETIME ft{};
+    ULARGE_INTEGER li{};
+    li.QuadPart = (static_cast<long long>(updates) + 154497) * 864000000000LL;
+    ft.dwLowDateTime = li.LowPart;
+    ft.dwHighDateTime = li.HighPart;
+    SYSTEMTIME st{};
+    if (!::FileTimeToSystemTime(&ft, &st)) return false;
+    wchar_t buf[32]{};
+    swprintf_s(buf, L"updates until %04u-%02u-%02u", st.wYear, st.wMonth, st.wDay);
+    out = buf;
+    return true;
+}
+
 bool Remembered(std::wstring& key) {
     std::wifstream f(KeyFile());
     if (!f) return false;
@@ -208,7 +278,7 @@ bool Remembered(std::wstring& key) {
     if (!line.empty() && line.back() == L'\r') line.pop_back();
     if (line.empty()) return false;
     std::wstring why;
-    if (!Validate(line, &why)) {
+    if (Check(line, nullptr, &why) == State::Invalid) {
         logx::Fmt(L"licence: stored key rejected (%s)", why.c_str());
         return false;
     }

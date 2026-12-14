@@ -1,27 +1,23 @@
 @echo off
-rem one build step per scheduler run; the OTHER task name is kept in next.txt
-rem (a task cannot re-run itself while it is still running)
+rem compiles every remaining line of steps.txt in one detached run, then links
+rem (one detached run: no task ping-pong, nothing kills the chain mid-way)
 setlocal
 set "TRACE=%~dp0chain.log"
 echo --- run >> "%TRACE%"
 set "LIST=%~dp0steps.txt"
-set "NEXTFILE=%~dp0next.txt"
-set "NEXT=ldb-stepB"
-if exist "%NEXTFILE%" < "%NEXTFILE%" set /p NEXT=
+cd /d "%~dp0"
+:loop
 set "LINE="
 for /f "usebackq delims=" %%L in ("%LIST%") do if not defined LINE set "LINE=%%L"
-echo line=[%LINE%] next=[%NEXT%] >> "%TRACE%"
+echo line=[%LINE%] >> "%TRACE%"
 if not defined LINE goto done
-findstr /v /c:"%LINE%" "%LIST%" > "%LIST%.tmp"
+findstr /v /l /x /c:"%LINE%" "%LIST%" > "%LIST%.tmp"
 move /y "%LIST%.tmp" "%LIST%" >> "%TRACE%" 2>&1
-echo moved rc=%errorlevel% >> "%TRACE%"
-for /f "tokens=1,2" %%A in ("%LINE%") do call "%~dp0one.cmd" %%A %%B
+for /f "tokens=1,2" %%A in ("%LINE%") do start "" /wait /min cmd /c "%~dp0one.cmd" %%A %%B
 echo compiled rc=%errorlevel% >> "%TRACE%"
-if /i "%NEXT%"=="ldb-stepA" (echo ldb-stepB>"%NEXTFILE%") else (echo ldb-stepA>"%NEXTFILE%")
-schtasks /run /tn "%NEXT%" >nul
-exit /b 0
+goto loop
 
 :done
-del "%NEXTFILE%" 2>nul
+del "%~dp0next.txt" 2>nul
 call "%~dp0link1.cmd" ldb-bypass
 call "%~dp0link1.cmd" ldb-bypass-user
